@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_background">#EDF3EF</color>
+    <color name="home_card">#12362E</color>
+    <color name="home_title">#F5FAF4</color>
+    <color name="home_description">#C9DED4</color>
+    <color name="stillread_icon_background">#0B2B24</color>
+    <color name="home_accent">#CEEBBA</color>
+    <color name="search_button_background">#DDEDE2</color>
+    <color name="search_button_text">#12362E</color>
+    <color name="reader_primary">#285746</color>
+    <color name="reader_on_primary">#FFFFFF</color>
+    <bool name="use_dark_status_icons">true</bool>
+</resources>

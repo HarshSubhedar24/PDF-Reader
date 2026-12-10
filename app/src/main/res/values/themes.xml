@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PersonalPdfReader" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/reader_primary</item>
+        <item name="colorOnPrimary">@color/reader_on_primary</item>
+        <item name="colorPrimaryContainer">@color/search_button_background</item>
+        <item name="colorOnPrimaryContainer">@color/search_button_text</item>
+        <item name="android:windowBackground">@color/home_background</item>
+        <item name="android:statusBarColor">@color/home_background</item>
+        <item name="android:windowLightStatusBar">@bool/use_dark_status_icons</item>
+    </style>
+
+    <style name="StillreadLogoShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+</resources>

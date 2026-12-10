@@ -1,0 +1,10 @@
+/.gradle/
+/.idea/
+/.kotlin/
+/local.properties
+**/build/
+*.iml
+*.apk
+
+# The packaged logo is tracked under app/src/main/res.
+/Ivory paper with open book.png

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_background">#101A16</color>
+    <color name="search_button_background">#234D3F</color>
+    <color name="search_button_text">#E1F2DD</color>
+    <color name="reader_primary">#A8D2B3</color>
+    <color name="reader_on_primary">#153629</color>
+    <bool name="use_dark_status_icons">false</bool>
+</resources>

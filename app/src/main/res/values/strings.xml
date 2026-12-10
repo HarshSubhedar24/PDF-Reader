@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stillread</string>
+    <string name="open_pdf">Open PDF</string>
+    <string name="home_description">Open a PDF from your device and read it offline.</string>
+    <string name="back_to_home">Back to home</string>
+    <string name="search_pdf">Search</string>
+    <string name="search_unavailable">Text search is unavailable on this version of Android.</string>
+    <string name="picker_unavailable">The Android file picker is unavailable.</string>
+    <string name="unreadable_file">Couldn’t open this file. Choose another PDF.</string>
+</resources>
