@@ -1,15 +1,20 @@
-<img src="app/src/main/res/drawable-nodpi/stillread_logo.png" width="112" height="112" alt="Stillread logo, an open book on an ivory page">
 
-# Stillread
 
-Stillread is an ad-free Android PDF reader for personal use. Open a PDF stored on your phone or tablet, read it offline, and find words or phrases without leaving the document.
+
+
+
+<img src="app/src/main/res/drawable-nodpi/stillread_logo.png" width="112" height="112" alt="StillRead logo, a white and turquoise folded-page emblem">
+
+# StillRead
+
+StillRead is an ad-free Android PDF reader for personal use. Open a PDF stored on your phone or tablet, read it offline, and find words or phrases without leaving the document.
 
 ## Features
 
-- **Open PDFs** from the Android file picker, or choose **Stillread** in the **Open with** menu from another app.
+- **Open PDFs** from the Android file picker, or choose **StillRead** in the **Open with** menu from another app.
 - **Read comfortably** with scrolling, pinch-to-zoom, and a home screen that follows the system light or dark theme.
 - **Find text** with the reader's **Search** button. Search highlights matches and lets you move between them.
-- **Read privately** with per-file access from Android. Stillread has no ads, account, analytics, backend, Internet permission, or broad storage permission.
+- **Read privately** with per-file access from Android. StillRead has no ads, account, analytics, backend, Internet permission, or broad storage permission.
 
 ## Compatibility
 
@@ -47,13 +52,13 @@ To make a release APK for personal installation, use **Build → Generate Signed
 ## Try it offline
 
 1. Copy a PDF with selectable text to the device's **Downloads** folder and turn on airplane mode.
-2. In Stillread, tap **Open PDF** and choose the file. Scroll, pinch to zoom, and rotate the device while reading.
+2. In StillRead, tap **Open PDF** and choose the file. Scroll, pinch to zoom, and rotate the device while reading.
 3. On a device that supports search, tap **Search** and enter a phrase from the document. Use the arrows to move between matches.
-4. Open the same PDF from a file manager and choose **Stillread** if Android shows **Open with**.
+4. Open the same PDF from a file manager and choose **StillRead** if Android shows **Open with**.
 
 ## Project layout
 
-Stillread is a single-module Android app written in Kotlin with XML Views, an AppCompat-based Material 3 theme, and AndroidX `PdfViewerFragment`.
+StillRead is a single-module Android app written in Kotlin with XML Views, an AppCompat-based Material 3 theme, and AndroidX `PdfViewerFragment`.
 
 | File | Purpose |
 | --- | --- |

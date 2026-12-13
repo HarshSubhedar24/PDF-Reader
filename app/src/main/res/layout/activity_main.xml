@@ -106,18 +106,19 @@
                 app:tint="?attr/colorOnSurface" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/reader_open_pdf"
+                android:id="@+id/reader_document_title"
                 style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/open_pdf"
-                android:textColor="?attr/colorOnSurface" />
-
-            <Space
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="middle"
+                android:gravity="start|center_vertical"
+                android:minHeight="48dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="8dp"
+                android:singleLine="true"
+                android:text="@string/pdf_document"
+                android:textColor="?attr/colorOnSurface" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/search_pdf"
@@ -132,6 +133,31 @@
                 app:icon="@drawable/ic_search"
                 app:iconSize="20dp"
                 app:iconTint="@color/search_button_text" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/edit_pdf"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/edit_pdf"
+                android:scaleType="centerInside"
+                android:tooltipText="@string/edit_pdf"
+                android:visibility="gone"
+                app:srcCompat="@android:drawable/ic_menu_edit"
+                app:tint="?attr/colorOnSurface" />
+
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/share_pdf"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="4dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/share_pdf"
+                android:scaleType="centerInside"
+                android:tooltipText="@string/share_pdf"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_share"
+                app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
         <androidx.fragment.app.FragmentContainerView

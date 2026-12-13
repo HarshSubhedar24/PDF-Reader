@@ -1,4 +1,4 @@
-# Stillread
+# StillRead
 
 The reader opens PDFs stored on an Android phone or tablet and works in airplane mode. It is for personal use, with no ads, account, analytics, backend, Internet permission, or broad storage permission. Install the development build directly from Android Studio. Generate a reusable signed APK if needed.
 

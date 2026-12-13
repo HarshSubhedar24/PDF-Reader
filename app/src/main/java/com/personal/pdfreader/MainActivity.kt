@@ -1,9 +1,12 @@
 package com.personal.pdfreader
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.View
 import android.widget.Button
 import android.widget.Toast
@@ -12,10 +15,17 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.pdf.PdfDocument
 import androidx.pdf.viewer.fragment.PdfViewerFragment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
+    private var titleLookup: Job? = null
+
     private val viewer: PdfReaderFragment?
         get() = supportFragmentManager.findFragmentById(R.id.pdf_container) as? PdfReaderFragment
 
@@ -53,8 +63,11 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, readerBack)
         showReader(viewer != null)
+        viewer?.documentUri?.let(::showDocumentTitle)
         findViewById<Button>(R.id.open_pdf).setOnClickListener { launchPicker() }
-        findViewById<Button>(R.id.reader_open_pdf).setOnClickListener { launchPicker() }
+        findViewById<Button>(R.id.reader_document_title).setOnClickListener { launchPicker() }
+        findViewById<View>(R.id.share_pdf).setOnClickListener { sharePdf() }
+        findViewById<View>(R.id.edit_pdf).setOnClickListener { openEditingTools() }
         findViewById<View>(R.id.reader_home).setOnClickListener { viewer?.let(::showHome) }
         findViewById<Button>(R.id.search_pdf).setOnClickListener {
             val currentViewer = viewer ?: return@setOnClickListener
@@ -99,10 +112,11 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.home_screen).visibility = if (open) View.GONE else View.VISIBLE
         findViewById<View>(R.id.reader_screen).visibility = if (open) View.VISIBLE else View.GONE
         readerBack.isEnabled = open
-        setSearchVisible(false)
+        setDocumentActionsVisible(false)
     }
 
     private fun showHome(currentViewer: PdfReaderFragment) {
+        titleLookup?.cancel()
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .remove(currentViewer)
@@ -110,8 +124,76 @@ class MainActivity : AppCompatActivity() {
         showReader(false)
     }
 
-    internal fun setSearchVisible(visible: Boolean) {
-        findViewById<Button>(R.id.search_pdf).visibility = if (visible) View.VISIBLE else View.GONE
+    internal fun setDocumentActionsVisible(visible: Boolean) {
+        val visibility = if (visible) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.search_pdf).visibility = visibility
+        findViewById<View>(R.id.share_pdf).visibility = visibility
+        findViewById<View>(R.id.edit_pdf).visibility = visibility
+    }
+
+    private fun openEditingTools() {
+        val uri = viewer?.documentUri ?: return
+        val name = findViewById<Button>(R.id.reader_document_title).text.toString()
+        val tools = arrayOf(
+            getString(R.string.edit_annotations),
+            getString(R.string.fill_pdf_forms),
+            getString(R.string.manage_pages)
+        )
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.edit_pdf)
+            .setItems(tools) { _, choice ->
+                if (choice != 2 && !supportsPdfInk()) {
+                    Toast.makeText(this, R.string.edit_extension_required, Toast.LENGTH_LONG).show()
+                } else {
+                    val destination = if (choice == 2) PageManagerActivity::class.java else EditPdfActivity::class.java
+                    startActivity(Intent(this, destination).setData(uri).putExtra(Intent.EXTRA_TITLE, name)
+                        .putExtra(EditPdfActivity.FILL_FORMS, choice == 1))
+                }
+            }
+            .show()
+    }
+
+    private fun showDocumentTitle(uri: Uri) {
+        titleLookup?.cancel()
+        val title = findViewById<Button>(R.id.reader_document_title)
+        val fallback = uri.lastPathSegment
+            ?.substringAfterLast('/')
+            ?.takeIf { it.endsWith(".pdf", ignoreCase = true) }
+            ?: getString(R.string.pdf_document)
+        title.text = fallback
+        title.tooltipText = fallback
+
+        titleLookup = lifecycleScope.launch {
+            val displayName = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                            val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if (nameColumn >= 0 && cursor.moveToFirst()) cursor.getString(nameColumn) else null
+                        }
+                }.getOrNull()
+            }
+            val filename = displayName?.takeIf { it.isNotBlank() } ?: fallback
+            title.text = filename
+            title.tooltipText = filename
+        }
+    }
+
+    private fun sharePdf() {
+        val uri = viewer?.documentUri ?: return
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri(null, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(send, null))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.share_unavailable, Toast.LENGTH_LONG).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(this, R.string.share_unavailable, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openPdf(intent: Intent) {
@@ -138,15 +220,16 @@ class MainActivity : AppCompatActivity() {
             .replace(R.id.pdf_container, newViewer)
             .commitNow()
         newViewer.documentUri = uri
+        showDocumentTitle(uri)
     }
 }
 
 class PdfReaderFragment : PdfViewerFragment() {
     override fun onLoadDocumentSuccess(document: PdfDocument) {
-        (activity as? MainActivity)?.setSearchVisible(true)
+        (activity as? MainActivity)?.setDocumentActionsVisible(true)
     }
 
     override fun onLoadDocumentError(error: Throwable) {
-        (activity as? MainActivity)?.setSearchVisible(false)
+        (activity as? MainActivity)?.setDocumentActionsVisible(false)
     }
 }

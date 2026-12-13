@@ -1,11 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Stillread</string>
+    <string name="app_name">StillRead</string>
     <string name="open_pdf">Open PDF</string>
     <string name="home_description">Open a PDF from your device and read it offline.</string>
     <string name="back_to_home">Back to home</string>
+    <string name="pdf_document">PDF document</string>
     <string name="search_pdf">Search</string>
+    <string name="share_pdf">Share PDF</string>
+    <string name="share_unavailable">This PDF could not be shared.</string>
     <string name="search_unavailable">Text search is unavailable on this version of Android.</string>
     <string name="picker_unavailable">The Android file picker is unavailable.</string>
     <string name="unreadable_file">Couldn’t open this file. Choose another PDF.</string>
+    <string name="edit_pdf">Edit PDF</string>
+    <string name="edit_annotations">Annotate PDF</string>
+    <string name="fill_pdf_forms">Fill interactive forms</string>
+    <string name="manage_pages">Manage pages</string>
+    <string name="edit_extension_required">Annotations and form editing require Android SDK Extension S 18 or later.</string>
+    <string name="save_pdf_as">Save as</string>
+    <string name="cancel_editing">Cancel</string>
+    <string name="discard_edits">Discard</string>
+    <string name="unsaved_edits">You have unsaved PDF edits.</string>
+    <string name="pdf_saved">PDF saved.</string>
+    <string name="pdf_edit_failed">Unable to prepare this PDF. It may be damaged, protected, or unsupported.</string>
+    <string name="pdf_save_failed">Unable to save the copy. The original PDF was left unchanged.</string>
+    <string name="pdf_exporting">Preparing PDF...</string>
+    <string name="no_pdf_edits">Make an edit before saving.</string>
+    <string name="edited_suffix">edited</string>
+    <string name="page_actions">Page actions</string>
+    <string name="page_manager_hint">Hold and drag a thumbnail to reorder. Select pages to rotate, delete, or export.</string>
+    <string name="numbered_page_row">Page %1$d &#183; original page %2$d</string>
+    <string name="blank_page_row">Page %1$d &#183; blank</string>
+    <string name="insert_blank_page">Insert blank page</string>
+    <string name="merge_pdfs">Append PDFs</string>
+    <string name="split_pdf_pages">Split into single-page PDFs</string>
+    <string name="rotate_90">Rotate selection 90&#176;</string>
+    <string name="rotate_180">Rotate selection 180&#176;</string>
+    <string name="rotate_270">Rotate selection 270&#176;</string>
+    <string name="delete_pages">Delete selected pages</string>
+    <string name="confirm_delete_pages">Remove the selected pages from the edited copy?</string>
+    <string name="extract_pages">Extract selected pages</string>
+    <string name="move_page_up">Move selected page up</string>
+    <string name="move_page_down">Move selected page down</string>
+    <string name="merged_suffix">merged</string>
+    <string name="extracted_suffix">extracted</string>
+    <string name="page_suffix">page</string>
+    <string name="split_failed">Splitting stopped. Copies already written may remain in the selected folder.</string>
+    <string name="add_pdf_note">Add note</string>
+    <string name="add_pdf_text_box">Add text box</string>
+    <string name="remove_new_markups">Remove new notes and text boxes</string>
+    <string name="annotation_note_hint">Note</string>
+    <string name="annotation_text_hint">Text box</string>
+    <string name="annotation_position">Position on original page</string>
+    <string name="annotation_color">Color</string>
+    <string name="annotation_opacity">Opacity</string>
+    <string name="annotation_text_size">Text size</string>
+    <string name="add_annotation">Add</string>
+    <string name="annotation_unsupported_letters">Some characters are unavailable in the PDF text box font.</string>
+    <string name="pending_markups">\nNew notes or text boxes: %1$d</string>
+    <string-array name="annotation_positions">
+        <item>Upper left</item><item>Upper right</item><item>Lower left</item><item>Lower right</item>
+    </string-array>
+    <string-array name="annotation_colors">
+        <item>Forest green</item><item>Black</item><item>Red</item>
+    </string-array>
 </resources>
