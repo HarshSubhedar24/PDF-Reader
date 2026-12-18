@@ -63,8 +63,8 @@ To make a release APK for personal installation, use **Build → Generate Signed
 
 ## Scan and export
 
-1. Tap **Scan PDF** below **Open PDF**. Choose Document, Book, Receipt, Whiteboard, ID Card, Business Card, or Batch. Use the shutter or turn on auto-capture. **Import** also accepts multiple images from Android’s file picker.
-2. Tap the page count to review the draft. Edit the date-based filename, reorder pages, and retake or delete individual captures. Use **Edit page** to crop, rotate, fit to A4 or Letter, adjust the image, or add markup.
+1. Tap **Scan PDF** below **Open PDF**. Swipe the mode strip to choose Document, Book, Receipt, Whiteboard, ID Card, Business Card, or Batch. Tap the preview to focus, use the shutter, or turn on auto-capture. The import button accepts multiple images from Android’s file picker.
+2. Tap the thumbnail and page count to review the draft. Tap the filename to rename it. Swipe the page or use the thumbnails and arrows to navigate. The tool strip opens crop, filter previews, rotation, adjustments, eraser, markup, and retake. Use **Page actions** to reorder or delete captures.
 3. Tap **Digitize** to recognize printed text. Open **Page actions** to review and correct a line or run recognition again on an individual page.
 4. Choose **Save PDF** to select a destination in Android’s file picker, or **Share** to open Android’s share sheet. Use **Open in StillRead** to reopen a saved PDF.
 

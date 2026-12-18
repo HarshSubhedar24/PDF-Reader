@@ -2,8 +2,10 @@ package com.personal.pdfreader
 
 import android.graphics.Color
 import android.content.res.ColorStateList
+import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
@@ -17,36 +19,39 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
+internal enum class ScanEditorTool { Crop, Filters, Rotate, Adjust, Eraser, Markup }
+
 internal class ScanEditor(
     private val activity: ScanActivity,
     private val page: ScanPage,
     private val store: ScanStore,
+    initialTool: ScanEditorTool?,
     private val exit: () -> Unit,
-    private val apply: (ScanEdit) -> Unit
+    private val apply: (ScanEdit, Boolean) -> Unit
 ) {
     private var edit = activity.model.pendingEdit ?: page.edit
     private val undo = ArrayDeque<ScanEdit>()
     private val redo = ArrayDeque<ScanEdit>()
     private val canvas = ScanCanvas(activity).apply {
-        setBackgroundColor(0xff102b25.toInt())
+        background = activity.rounded(scanPanel, 16)
+        clipToOutline = true
         contentDescription = "Page preview. Pinch to zoom and drag to pan."
     }
-    private val hint = activity.label("")
+    private val hint = activity.scanText("", 13f, scanMuted).apply {
+        setPadding(activity.dp(6), activity.dp(4), activity.dp(6), activity.dp(6))
+    }
     private val panel = activity.column()
-    private val undoButton = activity.action("Undo") {
+    private val undoButton = activity.scanAction("Undo") {
         undo.removeLastOrNull()?.let { previous -> redo.addLast(edit); set(previous) }
     }
-    private val redoButton = activity.action("Redo") {
+    private val redoButton = activity.scanAction("Redo") {
         redo.removeLastOrNull()?.let { next -> undo.addLast(edit); set(next) }
     }
-    private val originalButton = activity.action("Original") {
-        val showOriginal = !original
-        normal()
-        original = showOriginal
-        text = if (original) "Edited" else "Original"
-        render()
-    }
+    private val originalButton = activity.scanAction("Original") { toggleOriginal() }
     private var renderer: Job? = null
+    private var filterPreviews: Job? = null
+    private val filterTiles = mutableMapOf<ScanFilter, View>()
+    private var filterAll = false
     private val previewWorker = Dispatchers.IO.limitedParallelism(1)
     private var original = false
     private var crop = false
@@ -63,53 +68,69 @@ internal class ScanEditor(
         body.addView(panel)
         val tools = activity.row()
         activity.scrollRow(body, tools)
-        tools.addView(activity.action("Crop") { enterCrop() })
-        if (page.bookHalf >= 0) tools.addView(activity.action("Flatten book") { bookCurve() })
-        tools.addView(activity.action("Rotate") {
-            if (allowGeometry()) {
-                normal()
-                change(edit.copy(rotation = (edit.rotation + 90) % 360))
-            }
-        })
-        tools.addView(activity.action("Page size") {
+        tools.addView(activity.scanAction("Crop") { enterCrop() })
+        if (page.bookHalf >= 0) tools.addView(activity.scanAction("Flatten book") { bookCurve() })
+        tools.addView(activity.scanAction("Rotate") { rotate() })
+        tools.addView(activity.scanAction("Page size") {
             activity.choose("Fit to page", ScanSize.entries.map { it.name }) {
                 change(edit.copy(size = ScanSize.entries[it]))
                 activity.tell("Page size set to ${edit.size.name}. The scan will fit without clipping.")
             }
         })
-        tools.addView(activity.action("Filters") { filters() })
-        tools.addView(activity.action("Adjust") { adjustments() })
-        tools.addView(activity.action(if (edit.shadowCleanup) "Shadows on" else "Shadows off") {
+        tools.addView(activity.scanAction("Filters") { filters() })
+        tools.addView(activity.scanAction("Adjust") { adjustments() })
+        tools.addView(activity.scanAction("Eraser") { eraser() })
+        tools.addView(activity.scanAction(if (edit.shadowCleanup) "Shadows on" else "Shadows off") {
             normal()
             change(edit.copy(shadowCleanup = !edit.shadowCleanup))
-            text = if (edit.shadowCleanup) "Shadows on" else "Shadows off"
             this@ScanEditor.hint.text = "Shadow correction · Compare with Original before applying."
         })
-        tools.addView(activity.action("Markup") { markup() })
+        tools.addView(activity.scanAction("Markup") { markup() })
         val controls = activity.row()
         activity.scrollRow(body, controls)
         controls.addView(originalButton)
         controls.addView(undoButton)
         controls.addView(redoButton)
-        controls.addView(activity.action("Cancel") { cancel() })
-        controls.addView(activity.action("Apply") {
+        val finish = activity.row()
+        body.addView(finish)
+        finish.addView(activity.scanAction("Cancel") { cancel() },
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = activity.dp(6) })
+        finish.addView(activity.scanAction("Apply", true) applyAction@{
             if (crop) {
                 val corners = canvas.corners ?: edit.corners
                 if (!ScanImages.validQuad(corners)) {
                     activity.tell("Move the corners into a four-sided outline.")
-                    return@action
+                    return@applyAction
                 }
                 change(edit.copy(corners = corners))
             }
-            apply(adjustmentPreview ?: edit)
-        })
+            apply(adjustmentPreview ?: edit, filterAll)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         set(edit)
+        when (initialTool) {
+            ScanEditorTool.Crop -> enterCrop()
+            ScanEditorTool.Filters -> filters()
+            ScanEditorTool.Rotate -> rotate()
+            ScanEditorTool.Adjust -> adjustments()
+            ScanEditorTool.Eraser -> eraser()
+            ScanEditorTool.Markup -> markup()
+            null -> Unit
+        }
     }
 
-    fun close() { renderer?.cancel(); canvas.bitmap = null }
+    fun close() { filterPreviews?.cancel(); renderer?.cancel(); canvas.bitmap = null }
+
+    private fun toggleOriginal() {
+        val showOriginal = !original
+        normal()
+        original = showOriginal
+        originalButton.text = if (original) "Edited" else "Original"
+        render()
+    }
 
     fun cancel() {
-        if (edit == page.edit) exit()
+        val cropChanged = crop && canvas.corners != edit.corners
+        if (edit == page.edit && !filterAll && adjustmentPreview == null && !cropChanged) exit()
         else AlertDialog.Builder(activity).setTitle("Discard page changes?")
             .setNegativeButton("Keep editing", null).setPositiveButton("Discard") { _, _ -> exit() }.show()
     }
@@ -145,14 +166,80 @@ internal class ScanEditor(
         render()
     }
 
+    private fun rotate() {
+        if (!allowGeometry()) return
+        normal()
+        change(edit.copy(rotation = (edit.rotation + 90) % 360))
+    }
+
     private fun filters() {
         normal()
         val choices = activity.row()
         activity.scrollRow(panel, choices)
+        val source = store.source(page)
+        val base = edit
+        val previews = mutableListOf<Pair<ScanFilter, ImageView>>()
         ScanFilter.entries.forEach { filter ->
-            choices.addView(activity.action(filter.label) { change(edit.copy(filter = filter)) })
+            val tile = activity.column().apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(activity.dp(3), activity.dp(3), activity.dp(3), activity.dp(3))
+                contentDescription = filter.label
+                setOnClickListener { change(edit.copy(filter = filter)) }
+            }
+            val image = ImageView(activity).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }
+            tile.addView(image, LinearLayout.LayoutParams(-1, activity.dp(54)))
+            tile.addView(activity.scanText(filter.label, 11f).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            }, LinearLayout.LayoutParams(-1, activity.dp(28)))
+            choices.addView(tile, LinearLayout.LayoutParams(activity.dp(86), -2).apply { marginEnd = activity.dp(6) })
+            previews += filter to image
+            filterTiles[filter] = tile
+        }
+        if (activity.model.state.value.draft?.pages.orEmpty().size > 1) {
+            panel.addView(com.google.android.material.materialswitch.MaterialSwitch(activity).apply {
+                text = "Apply filter to all pages"
+                setTextColor(scanInk)
+                minHeight = activity.dp(48)
+                isChecked = filterAll
+                setOnCheckedChangeListener { _, checked -> filterAll = checked }
+            })
+        }
+        filterPreviews = activity.lifecycleScope.launch {
+            for ((filter, image) in previews) {
+                val bitmap = withContext(previewWorker) {
+                    runCatching { ScanImages.render(source, base.copy(filter = filter), 140) }.getOrNull()
+                }
+                image.setImageBitmap(bitmap)
+            }
         }
         hint.text = "Filter · ${edit.filter.label}"
+        updateFilterSelection()
+        render()
+    }
+
+    private fun updateFilterSelection() {
+        filterTiles.forEach { (filter, tile) ->
+            tile.isSelected = filter == edit.filter
+            tile.background = activity.scanTouch(scanPanel, 9,
+                if (tile.isSelected) scanAccent else Color.TRANSPARENT)
+        }
+    }
+
+    private fun eraser() {
+        normal()
+        canvas.tool = MarkKind.Erase
+        canvas.eraseSize = markWidth
+        hint.text = "Brush over small marks to blend them into the background."
+        slider(panel, "Brush size", 79, (markWidth * 1000).toInt() - 1) {
+            markWidth = (it + 1) / 1000f
+            canvas.eraseSize = markWidth
+        }
+        canvas.onMark = { points ->
+            change(edit.copy(marks = edit.marks + ScanMark(MarkKind.Erase, points, markColor, markWidth)))
+        }
         render()
     }
 
@@ -295,7 +382,7 @@ internal class ScanEditor(
     }
 
     private fun slider(body: LinearLayout, label: String, maximum: Int, value: Int, update: (Int) -> Unit): SeekBar {
-        body.addView(activity.label(label))
+        body.addView(activity.scanText(label, 13f, scanMuted))
         return SeekBar(activity).apply {
             max = maximum
             progress = value
@@ -310,6 +397,8 @@ internal class ScanEditor(
     }
 
     private fun normal() {
+        filterPreviews?.cancel()
+        filterTiles.clear()
         original = false
         originalButton.text = "Original"
         crop = false
@@ -338,6 +427,7 @@ internal class ScanEditor(
         undoButton.isEnabled = undo.isNotEmpty()
         redoButton.isEnabled = redo.isNotEmpty()
         if (hint.text.isEmpty() || hint.text.startsWith("Filter ·")) hint.text = "Filter · ${next.filter.label}"
+        updateFilterSelection()
         render()
     }
 

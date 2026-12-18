@@ -11,6 +11,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import kotlin.math.abs
 import kotlin.math.hypot
 
 internal class ScanCanvas(context: Context) : View(context) {
@@ -24,11 +25,15 @@ internal class ScanCanvas(context: Context) : View(context) {
     var eyedropper: ((Int) -> Unit)? = null
     var onGeometry: ((List<Float>) -> Unit)? = null
     var onMark: ((List<Float>) -> Unit)? = null
+    var onPageSwipe: ((Int) -> Unit)? = null
+    var eraseSize = .012f
     private var zoom = 1f
     private var panX = 0f
     private var panY = 0f
     private var lastX = 0f
     private var lastY = 0f
+    private var downX = 0f
+    private var downY = 0f
     private var handle = -1
     private var pinching = false
     private var stroke = mutableListOf<Float>()
@@ -52,7 +57,9 @@ internal class ScanCanvas(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val image = bitmap ?: return
-        val fit = minOf(width.toFloat() / image.width, height.toFloat() / image.height)
+        val gutter = if (corners == null && guides == null) 0f else 9f * density
+        val fit = minOf((width - gutter * 2).coerceAtLeast(1f) / image.width,
+            (height - gutter * 2).coerceAtLeast(1f) / image.height)
         val w = image.width * fit * zoom
         val h = image.height * fit * zoom
         val x = (width - w) / 2 + panX
@@ -83,6 +90,15 @@ internal class ScanCanvas(context: Context) : View(context) {
             when (tool) {
                 MarkKind.Rectangle, MarkKind.Redact -> canvas.drawRect(rect, paint)
                 MarkKind.Oval -> canvas.drawOval(rect, paint)
+                MarkKind.Erase -> {
+                    paint.color = scanAccent
+                    paint.alpha = 175
+                    paint.strokeWidth = (eraseSize * minOf(w, h)).coerceAtLeast(3 * density)
+                    paint.strokeCap = Paint.Cap.ROUND
+                    paint.strokeJoin = Paint.Join.ROUND
+                    canvas.drawPath(path(stroke), paint)
+                    paint.alpha = 255
+                }
                 else -> canvas.drawPath(path(stroke), paint)
             }
             paint.style = Paint.Style.FILL
@@ -116,6 +132,8 @@ internal class ScanCanvas(context: Context) : View(context) {
                 pinching = false
                 lastX = event.x
                 lastY = event.y
+                downX = event.x
+                downY = event.y
                 handle = geometry?.indices?.step(2)?.minByOrNull {
                     hypot((geometry[it] - x) * area.width(), (geometry[it + 1] - y) * area.height())
                 }?.takeIf {
@@ -140,6 +158,12 @@ internal class ScanCanvas(context: Context) : View(context) {
                 invalidate()
             }
             MotionEvent.ACTION_UP -> {
+                val dx = event.x - downX
+                val dy = event.y - downY
+                if (!pinching && zoom == 1f && tool == null && geometry == null && eyedropper == null &&
+                    abs(dx) > 44 * density && abs(dx) > abs(dy) * 1.5f) {
+                    onPageSwipe?.invoke(if (dx < 0) 1 else -1)
+                }
                 if (!pinching && handle >= 0 && geometry != null) onGeometry?.invoke(geometry)
                 if (!pinching && stroke.isNotEmpty()) onMark?.invoke(stroke.toList())
                 if (!pinching && area.contains(event.x, event.y)) eyedropper?.invoke(image.getPixel(

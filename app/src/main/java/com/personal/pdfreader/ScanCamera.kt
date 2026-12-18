@@ -11,6 +11,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -89,6 +90,19 @@ internal class ScanCamera(
 
     fun torch(on: Boolean) { camera?.cameraControl?.enableTorch(on) }
 
+    fun resetStability() {
+        worker.execute { prior = null; steadySince = SystemClock.elapsedRealtime() }
+    }
+
+    fun focus(x: Float, y: Float): Boolean {
+        val active = camera ?: return false
+        val point = preview.meteringPointFactory.createPoint(x, y)
+        val action = FocusMeteringAction.Builder(point).build()
+        if (!active.cameraInfo.isFocusMeteringSupported(action)) return false
+        active.cameraControl.startFocusAndMetering(action)
+        return true
+    }
+
     fun shoot(receive: (File) -> Unit): Boolean {
         if (taking || closed) return false
         val capture = capture ?: return false
@@ -166,9 +180,29 @@ internal class ScanOutline(context: android.content.Context) : View(context) {
     var mode = ScanMode.Document
         set(value) { field = value; invalidate() }
     var mirror = false
+    private val boundary = Path()
+    private var focusX = 0f
+    private var focusY = 0f
+    private var showFocus = false
+    private val clearFocus = Runnable { showFocus = false; invalidate() }
+    private val density = resources.displayMetrics.density
     private val guide = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = resources.displayMetrics.density * 2
+        strokeWidth = density * 2
+    }
+
+    fun focusAt(x: Float, y: Float) {
+        focusX = x
+        focusY = y
+        showFocus = true
+        removeCallbacks(clearFocus)
+        postDelayed(clearFocus, 900)
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(clearFocus)
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -179,9 +213,11 @@ internal class ScanOutline(context: android.content.Context) : View(context) {
             ScanMode.Book, ScanMode.Whiteboard -> 1.55f
             ScanMode.Id, ScanMode.Business -> 1.6f
             ScanMode.Qr -> 1f
-            else -> null
+            else -> .77f
         }
-        if (ratio != null) {
+        val points = corners.takeUnless { mode == ScanMode.Qr }
+        guide.style = Paint.Style.STROKE
+        if (points == null) {
             val frameWidth = minOf(w * .83f, h * .75f * ratio)
             val frameHeight = frameWidth / ratio
             guide.color = Color.WHITE
@@ -190,15 +226,29 @@ internal class ScanOutline(context: android.content.Context) : View(context) {
             if (mode == ScanMode.Book) canvas.drawLine(w / 2, (h - frameHeight) / 2,
                 w / 2, (h + frameHeight) / 2, guide)
         }
-        if (mode == ScanMode.Qr) return
-        val points = corners ?: return
-        fun x(i: Int) = (if (mirror) 1 - points[i] else points[i]) * w
-        guide.color = 0xffceebba.toInt()
-        val path = Path().apply {
-            moveTo(x(0), points[1] * h)
-            for (i in 2..6 step 2) lineTo(x(i), points[i + 1] * h)
-            close()
+        if (points != null) {
+            fun x(i: Int) = (if (mirror) 1 - points[i] else points[i]) * w
+            boundary.reset()
+            boundary.moveTo(x(0), points[1] * h)
+            for (i in 2..6 step 2) boundary.lineTo(x(i), points[i + 1] * h)
+            boundary.close()
+            guide.color = scanAccent
+            canvas.drawPath(boundary, guide)
+            guide.style = Paint.Style.FILL
+            for (i in 0..6 step 2) {
+                val cx = x(i).coerceIn(0f, w)
+                val cy = (points[i + 1] * h).coerceIn(0f, h)
+                guide.color = scanInk
+                canvas.drawCircle(cx, cy, 6f * density, guide)
+                guide.color = scanSurface
+                canvas.drawCircle(cx, cy, 4f * density, guide)
+            }
         }
-        canvas.drawPath(path, guide)
+        if (showFocus) {
+            guide.style = Paint.Style.STROKE
+            guide.color = scanInk
+            val radius = 18 * density
+            canvas.drawRoundRect(focusX - radius, focusY - radius, focusX + radius, focusY + radius, 5f, 5f, guide)
+        }
     }
 }
