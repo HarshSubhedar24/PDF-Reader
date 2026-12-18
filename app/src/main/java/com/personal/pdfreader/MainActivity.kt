@@ -65,6 +65,9 @@ class MainActivity : AppCompatActivity() {
         showReader(viewer != null)
         viewer?.documentUri?.let(::showDocumentTitle)
         findViewById<Button>(R.id.open_pdf).setOnClickListener { launchPicker() }
+        findViewById<Button>(R.id.scan_pdf).setOnClickListener {
+            startActivity(Intent(this, ScanActivity::class.java))
+        }
         findViewById<Button>(R.id.reader_document_title).setOnClickListener { launchPicker() }
         findViewById<View>(R.id.share_pdf).setOnClickListener { sharePdf() }
         findViewById<View>(R.id.edit_pdf).setOnClickListener { openEditingTools() }
@@ -181,14 +184,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun sharePdf() {
         val uri = viewer?.documentUri ?: return
-        val send = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newRawUri(null, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
         try {
-            startActivity(Intent.createChooser(send, null))
+            shareReadOnly(uri, "application/pdf")
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.share_unavailable, Toast.LENGTH_LONG).show()
         } catch (_: SecurityException) {
@@ -222,6 +219,16 @@ class MainActivity : AppCompatActivity() {
         newViewer.documentUri = uri
         showDocumentTitle(uri)
     }
+}
+
+internal fun android.content.Context.shareReadOnly(uri: Uri, mimeType: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = mimeType
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newRawUri(null, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    startActivity(Intent.createChooser(send, null))
 }
 
 class PdfReaderFragment : PdfViewerFragment() {

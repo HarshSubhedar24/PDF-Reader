@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="scan_pdf">Scan PDF</string>
+    <plurals name="scan_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
     <string name="app_name">StillRead</string>
     <string name="open_pdf">Open PDF</string>
     <string name="home_description">Open a PDF from your device and read it offline.</string>
